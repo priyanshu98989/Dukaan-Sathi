@@ -57,7 +57,7 @@ export function extractKey(req) {
 
   const auth = req.get('authorization');
   if (typeof auth === 'string') {
-    const match = auth.match(/^Bearer\s+(.+)$/i);
+    const match = auth.match(/^Bearer\s+(\S+)(?=\s*$)/i);
     if (match) return match[1].trim();
   }
   return '';
