@@ -254,7 +254,7 @@ function extractJson(text) {
   if (typeof text !== 'string' || !text.trim()) return null;
   const trimmed = text.trim();
 
-  const fenced = trimmed.match(/```(?:json)?\s*(?=```)?(\s*[\s\S]*?)```/i);
+  const fenced = trimmed.match(/```(?:json)?\s*(```)(\s*[\s\S]*?)```/i);
   const candidate = fenced ? fenced[1].trim() : trimmed;
 
   try {
