@@ -1,20 +1,52 @@
 ﻿name: SonarCloud
+
 on:
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened]
   push:
     branches: [main]
+
 permissions:
   contents: read
+
 jobs:
   sonar:
     name: SonarCloud Analysis
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+
+      - name: Install server dependencies
+        run: npm ci --prefix server
+
+      - name: Run tests and generate LCOV
+        working-directory: server
+        run: |
+          node --test \
+            --experimental-test-coverage \
+            --test-coverage-include="**/*.js" \
+            --test-coverage-exclude="**/node_modules/**" \
+            --test-coverage-exclude="tests/**" \
+            --test-coverage-include-all \
+            --import ./tests/setup-env.js \
+            --test-reporter=spec \
+            --test-reporter=lcov \
+            --test-reporter-destination=stdout \
+            --test-reporter-destination=lcov.info \
+            "tests/**/*.test.js"
+
+          sed -i 's#^SF:#SF:server/#' lcov.info
+
       - name: SonarCloud Scan
         uses: SonarSource/sonarqube-scan-action@v6
         env:
@@ -24,4 +56,5 @@ jobs:
             -Dsonar.projectKey=priyanshu98989_Dukaan-Sathi
             -Dsonar.organization=priyanshu98989
             -Dsonar.sources=.
-            -Dsonar.exclusions=**/node_modules/**,**/dist/**,**/coverage/**,**/.git/**
+            -Dsonar.exclusions=**/node_modules/**,**/dist/**,**/coverage/**,**/.git/**,**/tests/**
+            -Dsonar.javascript.lcov.reportPaths=server/lcov.info

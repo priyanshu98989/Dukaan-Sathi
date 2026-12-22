@@ -15,3 +15,5 @@ coverage/
 temp/
 tmp/
 test-audio/
+
+server/lcov.info
