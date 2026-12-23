@@ -1,3 +1,4 @@
+
 {
   "name": "dukaan-sathi-server",
   "version": "1.0.0",
@@ -8,7 +9,7 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "seed": "node seed.js",
-    "test": "node --test --import ./tests/setup-env.js \"tests/**/*.test.js\""
+    "test": "node --test --experimental-test-module-mocks --import ./tests/setup-env.js \"tests/**/*.test.js\""
   },
   "dependencies": {
     "@google/genai": "^2.24.0",
