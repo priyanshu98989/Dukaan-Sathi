@@ -46,6 +46,7 @@ jobs:
         run: |
           node --test \
             --experimental-test-coverage \
+            --experimental-test-module-mocks \
             --test-coverage-include="**/*.js" \
             --test-coverage-exclude="**/node_modules/**" \
             --test-coverage-exclude="tests/**" \
