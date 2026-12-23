@@ -1,47 +1,88 @@
 /**
- * Live mic-path probe. Runs the server's real transcribeAndExtract() against a
- * WAV file, so it exercises the same key, model, audio decode and output-schema
- * validation that a browser recording goes through.
- *
- * Usage:  node <path-to-this-file> <audio-file> [mime]
- * Run it with cwd = server/ so dotenv picks up server/.env.
+ * Live mic-path probe.
+ * Audio files must resolve inside the server directory.
  */
 
-import { readFileSync } from 'node:fs';
+import {
+  readFileSync,
+  realpathSync,
+  statSync,
+} from 'node:fs';
+import {
+  dirname,
+  relative,
+  resolve,
+  sep,
+  isAbsolute,
+  basename,
+} from 'node:path';
+import { fileURLToPath } from 'node:url';
+
 import config from './config/env.js';
-import { transcribeAndExtract, isSupportedAudioMime } from './services/geminiService.js';
+import {
+  transcribeAndExtract,
+  isSupportedAudioMime,
+} from './services/geminiService.js';
 import { AiError } from './services/aiErrors.js';
 
-const file = process.argv[2];
+const probeRoot = realpathSync(dirname(fileURLToPath(import.meta.url)));
+const input = process.argv[2];
 const mime = process.argv[3] || 'audio/wav';
 
-if (!file) {
-  console.error('usage: node mic-probe.mjs <audio-file> [mime]');
+function safeDisplay(value) {
+  return String(value).replace(/[\u0000-\u001f\u007f-\u009f]/g, '?');
+}
+
+function resolveAudioFile(value) {
+  const candidate = realpathSync(resolve(probeRoot, value));
+  const relativePath = relative(probeRoot, candidate);
+
+  if (
+    relativePath === '..' ||
+    relativePath.startsWith(`..${sep}`) ||
+    isAbsolute(relativePath)
+  ) {
+    throw new Error('Audio file must be inside the server directory.');
+  }
+
+  if (!statSync(candidate).isFile()) {
+    throw new Error('Audio path must point to a regular file.');
+  }
+
+  return candidate;
+}
+
+if (!input) {
+  console.error('Usage: node mic-probe.mjs <audio-file> [mime]');
   process.exit(2);
 }
 
-console.log(`model      : ${config.geminiModel}`);
-console.log(`key        : ${'*'.repeat(8)} (${config.geminiApiKey.length} chars, prefix "${config.geminiApiKey.slice(0, 4)}")`);
-console.log(`audio      : ${file}`);
-console.log(`mime       : ${mime} (ai-readable: ${isSupportedAudioMime(mime)})`);
+console.log(`model      : ${safeDisplay(config.geminiModel)}`);
+console.log(`key        : ${config.geminiApiKey ? 'configured' : 'missing'}`);
+console.log(`audio      : ${safeDisplay(basename(input))}`);
 
-const buffer = readFileSync(file);
-console.log(`bytes      : ${buffer.length}`);
-console.log('--- calling gemini ---');
+if (!isSupportedAudioMime(mime)) {
+  console.error('Unsupported audio MIME type.');
+  process.exit(2);
+}
 
 try {
-  const result = await transcribeAndExtract({ buffer, mimeType: mime });
-  console.log('--- OK, output contract satisfied ---');
-  console.log(JSON.stringify(result, null, 2));
-  process.exit(0);
-} catch (err) {
-  console.log('--- FAILED ---');
-  if (err instanceof AiError) {
-    console.log(`AiError code : ${err.code}`);
-    console.log(`userMessage : ${err.userMessage}`);
-    console.log(`detail      : ${err.detail}`);
+  const audioPath = resolveAudioFile(input);
+  const audioBuffer = readFileSync(audioPath);
+
+  const result = await transcribeAndExtract(audioBuffer, mime);
+
+  console.log('result     :', result);
+} catch (error) {
+  if (error instanceof AiError) {
+    console.error(
+      'AI error   :',
+      safeDisplay(error.message),
+      safeDisplay(error.details || ''),
+    );
   } else {
-    console.log(`raw error   : ${err?.message || err}`);
+    console.error('probe error:', safeDisplay(error.message));
   }
-  process.exit(1);
+
+  process.exitCode = 1;
 }
