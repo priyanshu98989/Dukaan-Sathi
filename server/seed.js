@@ -1,3 +1,4 @@
+
 /**
  * Idempotent seed for the single demo shop.
  *
@@ -64,7 +65,8 @@ if (isDirectRun) {
     let code = 0;
     try {
       await mongoose.connect(config.mongoUri);
-      logger.info(TAG, `connected to ${config.mongoUri}`);
+      // Never print the MongoDB URI because it may contain credentials.
+      logger.info(TAG, 'connected to MongoDB');
       const result = await seedInventory({ force: process.argv.includes('--force') });
 
       const items = await InventoryItem.find().sort({ _id: 1 }).lean();

@@ -1,3 +1,4 @@
+
 /**
  * Rate limiting.
  *
@@ -50,7 +51,8 @@ function buildLimiter({ limit, name }) {
     // CORS preflight carries no credentials and must never be counted.
     skip: (req) => req.method === 'OPTIONS',
     handler: (req, res) => {
-      logger.warn(TAG, `${name} limit hit by ${keyGenerator(req)}`);
+      // Avoid logging caller IP addresses.
+      logger.warn(TAG, `${name} rate limit reached for ${req.method} ${req.path}`);
       res.status(429).json({
         status: 'error',
         code: 'RATE_LIMITED',

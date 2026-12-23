@@ -1,3 +1,4 @@
+
 /**
  * Shared-secret authentication for the JSON API.
  *
@@ -79,7 +80,8 @@ export function requireApiKey(req, res, next) {
   if (!presented || !safeEqual(presented, config.apiKey)) {
     // Deliberately vague: a correct-but-rejected key and a missing key must be
     // indistinguishable to a prober.
-    logger.warn(TAG, `rejected ${req.method} ${req.originalUrl} (no valid key)`);
+    // Log only the path; never include query parameters or credentials.
+    logger.warn(TAG, `rejected ${req.method} ${req.path} (no valid key)`);
     res.setHeader('WWW-Authenticate', 'ApiKey realm="dukaan-sathi"');
     return res.status(401).json({
       status: 'error',
